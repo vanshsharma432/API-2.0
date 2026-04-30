@@ -1,34 +1,33 @@
-# Use the slim version to save massive amounts of space and deployment time
 FROM python:3.10-slim
 
-# 1. Create the user FIRST
-RUN useradd -m -u 1000 user
-
-# 2. Install required system dependencies for OpenCV and AI models
+# PHASE 0: Install minimal Linux system libraries for OpenCV
+# We use the modern Bookworm package names to avoid the 'obsolete' error
 RUN apt-get update && apt-get install -y \
-    libgl1 \
-    libgl1-mesa-glx \
     libglib2.0-0 \
+    libgl1 \
+    libxcb1 \
     && rm -rf /var/lib/apt/lists/*
 
-# 3. Switch to the user's home directory
+RUN useradd -m -u 1000 user
 WORKDIR /home/user/app
 
-# 4. Copy requirements and install
 COPY --chown=user:user ./requirements.txt /home/user/app/requirements.txt
+
+# PHASE 1: Force CPU-only PyTorch (No NVIDIA drivers allowed)
+RUN pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+# PHASE 2: Install the rest of your app
 RUN pip install --no-cache-dir --upgrade -r requirements.txt
 
-# 5. Copy the rest of the application code WITH correct permissions
+# PHASE 3: Kill the bloated OpenCV and replace it with Headless
+RUN pip uninstall -y opencv-python && \
+    pip install opencv-python-headless
+
 COPY --chown=user:user . /home/user/app/
 
-# 6. Set environment variables to prevent permission errors with cache
-# AI libraries love to write to cache. This forces them to write to safe, writable temp folders.
 ENV MPLCONFIGDIR=/tmp/matplotlib
 ENV YOLOV8_CACHE_DIR=/tmp/yolov8
 ENV NUMBA_CACHE_DIR=/tmp/numba
 
-# 7. Switch to the non-root user
 USER user
-
-# Command to run the FastAPI app on the port Hugging Face expects
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "7860"]

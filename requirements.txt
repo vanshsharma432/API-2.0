@@ -6,7 +6,4 @@ numpy
 tensorflow-cpu
 segmentation-models
 ultralytics
-torch --index-url https://download.pytorch.org/whl/cpu
-torchvision --index-url https://download.pytorch.org/whl/cpu
-opencv-python-headless
 huggingface_hub

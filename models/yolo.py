@@ -5,14 +5,18 @@ import numpy as np
 from PIL import Image
 from ultralytics import YOLO  # Keep this import
 from models.base import BaseModel
+from core.config import settings
 
 class YOLOSegmentationModel(BaseModel):
     def load_model(self):
         if self.model is None:
             print(f"Loading YOLO model from {self.model_path} into RAM...")
+            if not settings.HF_MODEL_TOKEN:
+                raise ValueError("HF_MODEL_TOKEN is not set in the environment variables.")
             cached_model_path = hf_hub_download(
                 repo_id="vansh-vs-sharma/dental-image-segmentation", # Your New Model Repo
-                filename=self.model_path # The exact name of the file you uploaded
+                filename=self.model_path, # The exact name of the file you uploaded
+                token=settings.HF_MODEL_TOKEN
             )
             self.model = YOLO(cached_model_path)
 
@@ -60,3 +64,42 @@ class YOLOSegmentationModel(BaseModel):
             cutout = rgba_img
 
         return Image.fromarray(cutout)
+
+class YOLODetectionModel(BaseModel):
+    def load_model(self):
+        if self.model is None:
+            print(f"Loading YOLO detection model from {self.model_path} into RAM...")
+            if not settings.HF_MODEL_TOKEN:
+                raise ValueError("HF_MODEL_TOKEN is not set in the environment variables.")
+            cached_model_path = hf_hub_download(
+                repo_id="vansh-vs-sharma/dental-image-segmentation", # Your New Model Repo
+                filename=self.model_path, # The exact name of the file you uploaded
+                token=settings.HF_MODEL_TOKEN
+            )
+            self.model = YOLO(cached_model_path)
+
+    def predict(self, original_img: Image.Image):
+        img_array = np.array(original_img.convert("RGB"))
+
+        results = self.model.predict(source=img_array, conf=0.25, save=False)
+        result = results[0]
+
+        if result.boxes is None or len(result.boxes) == 0:
+            return None
+
+        boxes = result.boxes.xyxy.cpu().numpy()
+        confs = result.boxes.conf.cpu().numpy()
+        best_idx = int(np.argmax(confs))
+        x1, y1, x2, y2 = boxes[best_idx]
+
+        img_w, img_h = original_img.size
+        x1 = max(0, min(int(x1), img_w))
+        y1 = max(0, min(int(y1), img_h))
+        x2 = max(0, min(int(x2), img_w))
+        y2 = max(0, min(int(y2), img_h))
+
+        if x2 <= x1 or y2 <= y1:
+            return None
+
+        crop = original_img.crop((x1, y1, x2, y2))
+        return {"crop": crop, "box": [x1, y1, x2, y2]}

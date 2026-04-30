@@ -7,8 +7,8 @@ class Settings:
 
     # Security
     # Fallback to '***' if 'hello' environment variable is missing
-    API_SECRET_KEY: str = os.getenv("hello", "***")
-
+    API_SECRET_KEY: str = os.getenv("API_PASSKEY")  # Fallback to API_PASSKEY if 'hello' is not set
+    HF_MODEL_TOKEN: str = os.environ.get("HF_MODEL_TOKEN")
     # Model Parameters
     IMG_WIDTH: int = 512
     IMG_HEIGHT: int = 512
@@ -22,7 +22,7 @@ class Settings:
     YOLOV8L_PATH: str = "YOLOv8l.pt"
     YOLO11S_PATH: str = "YOLO11s.pt"
     YOLO11L_PATH: str = "YOLO11l.pt"
-
+    MOUTH_PATH: str = "Mouth_Detection.pt"
 
 # Instantiate settings to be imported across the app
 settings = Settings()

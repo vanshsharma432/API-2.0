@@ -16,6 +16,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+@app.get("/")
+async def access():
+    return {"message": "Welcome to the Unified Medical Image Segmentation API! Please refer to /docs for API documentation."}
+
+
 app.include_router(router, prefix="/api")
 
 if __name__ == "__main__":

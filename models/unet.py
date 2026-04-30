@@ -23,10 +23,14 @@ class UNet(BaseModel):
         # Lazy Loading: Only load if it hasn't been loaded yet
         if self.model is None:
             print(f"Loading Dental U-Net from {self.model_path} into RAM...")
+            if not settings.HF_MODEL_TOKEN:
+                raise ValueError("HF_MODEL_TOKEN is not set in the environment variables.")
             cached_model_path = hf_hub_download(
                 repo_id="vansh-vs-sharma/dental-image-segmentation", # Your New Model Repo
-                filename=self.model_path # The exact name of the file you uploaded
+                filename=self.model_path, # The exact name of the file you uploaded
+                token=settings.HF_MODEL_TOKEN
             )
+            
             self.model = tf.keras.models.load_model(cached_model_path, compile=False)
             self.preprocess_input = sm.get_preprocessing(settings.BACKBONE)
 
